@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AS FILES SHARE - Secure File Sharing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <!-- Favicon -->
+    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a1a);
+            color: white;
+        }
+        
+        /* 3D Canvas */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        /* Neon Effects */
+        .neon-cyan {
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff, 0 0 10px #00ffff, 0 0 15px #00ffff;
+            animation: pulse 2s infinite alternate;
+        }
+        
+        .neon-purple {
+            color: #9d4edd;
+            text-shadow: 0 0 5px #9d4edd, 0 0 10px #9d4edd, 0 0 15px #9d4edd;
+            animation: pulse 2.5s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(90deg, #00ffff, #9d4edd, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Button Effects */
+        .btn-neon {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #00ffff;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .btn-neon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+            z-index: -1;
+        }
+        
+        .btn-neon:hover::before {
+            left: 100%;
+        }
+        
+        .btn-neon:hover {
+            box-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff, 0 0 45px #00ffff;
+            transform: translateY(-3px) scale(1.02);
+        }
+        
+        /* Card Effects */
+        .card-hover {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-10px) rotateX(10deg);
+            box-shadow: 0 20px 40px rgba(0, 255, 255, 0.2);
+        }
+        
+        /* Header */
+        header {
+            backdrop-filter: blur(16px);
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+        }
+        
+        /* Logo Styles */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-circle {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #00ffff, #9d4edd);
+            border: 2px solid #00ffff;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .logo-circle::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.3) 0%, transparent 50%);
+            border-radius: 50%;
+        }
+
+        .logo-circle:hover {
+            transform: scale(1.1) rotate(12deg);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.8);
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00ffff, #9d4edd, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(157, 78, 221, 0.3);
+        }
+        
+        /* Download Button Container */
+        .download-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            position: relative;
+        }
+        
+        .price-tag {
+            font-size: 1.1rem;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        /* Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.6;
+            filter: blur(1px);
+            animation: drift linear infinite;
+        }
+        
+        @keyframes drift {
+            from { transform: translateY(0) translateX(0); opacity: 0; }
+            to { transform: translateY(-100vh) translateX(100px); opacity: 1; }
+        }
+        
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            background: rgba(20, 20, 30, 0.9);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            transform: translateY(50px);
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: -100px;
+            right: 20px;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            color: white;
+            z-index: 1000;
+            transition: bottom 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .notification.show {
+            bottom: 20px;
+        }
+        
+        /* Floating Elements */
+        .floating {
+            animation: floating 6s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        /* Grid Pattern */
+        .grid-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        
+        /* Image Modal */
+        .image-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .image-modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .modal-caption {
+            color: white;
+            margin-top: 10px;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .download-container {
+                gap: 1.5rem;
+            }
+            
+            .price-tag {
+                font-size: 0.9rem;
+                padding: 0.4rem 1rem;
+            }
+            
+            h2 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+    
+    <!-- Grid Pattern -->
+    <div class="grid-pattern"></div>
+    
+    <!-- Particles -->
+    <div id="particles" class="particles"></div>
+
+    <!-- Header -->
+    <header class="bg-black/80 backdrop-blur-sm border-b border-cyan-500/30 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Left Logo -->
+            <div class="logo-container">
+                <div class="logo-circle">
+                    <img src="logo.png" alt="AS FILES SHARE Logo" class="w-full h-full object-cover">
+                </div>
+                <span class="logo-text">AS FILES SHARE</span>
+            </div>
+            
+            <!-- Right Logo -->
+            <div class="logo-container">
+                <div class="logo-circle">
+                    <img src="logo.png" alt="AS FILES SHARE Logo" class="w-full h-full object-cover">
+                </div>
+                <span class="logo-text">AS FILES SHARE</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 relative z-10 pt-24">
+        <div class="text-center mb-16">
+            <h2 class="text-5xl md:text-7xl font-bold mb-6 gradient-text floating">
+                AS FILES SHARE
+            </h2>
+            <p class="text-xl text-gray-300 mb-8 max-w-3xl mx-auto opacity-90">
+                Download premium files with confidence. Our platform ensures secure access with password protection and transparent verification.
+            </p>
+            
+            <!-- Download Buttons -->
+            <div class="download-container">
+                <!-- First Download Button -->
+                <div class="price-tag neon-cyan">
+                    60% Headshot Rate + location [100% antiban , Main ID Safe ] 
+                </div>
+                <button onclick="showDownloadModal('main')" class="px-8 py-4 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 rounded-lg transition-all duration-200 font-semibold flex items-center gap-2 text-lg btn-neon shadow-lg">
+                    <i class="fas fa-download"></i>
+                    Main ID Safe File
+                </button>
+                
+                <!-- Second Download Button -->
+                <div class="price-tag neon-purple">
+                    100% drag Headshot Rate + 100% Body Headshot Rate + 600% Magic Bullet + 100% Location 
+                </div>
+                <button onclick="showDownloadModal('headshot')" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg transition-all duration-200 font-semibold flex items-center gap-2 text-lg btn-neon shadow-lg">
+                    <i class="fas fa-download"></i>
+                    100% Headshot Rate File
+                </button>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-cyan-500/30 text-center card-hover transform transition-all duration-500 hover:scale-105">
+                <i class="fas fa-shield-alt fa-3x mb-4 neon-cyan"></i>
+                <h3 class="text-xl font-semibold mb-2 neon-cyan">Secure Access</h3>
+                <p class="text-gray-300">All downloads are protected with password authentication to ensure only authorized users can access files.</p>
+            </div>
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-cyan-500/30 text-center card-hover transform transition-all duration-500 hover:scale-105">
+                <i class="fas fa-check-circle fa-3x mb-4 text-green-400"></i>
+                <h3 class="text-xl font-semibold mb-2 text-green-400">Verified Content</h3>
+                <p class="text-gray-300">All files are scanned and verified for safety. We maintain transparency with regular security updates.</p>
+            </div>
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-cyan-500/30 text-center card-hover transform transition-all duration-500 hover:scale-105">
+                <i class="fas fa-sync-alt fa-3x mb-4 neon-purple"></i>
+                <h3 class="text-xl font-semibold mb-2 neon-purple">Password Updates</h3>
+                <p class="text-gray-300">Regular password rotation ensures maximum security. Old passwords are automatically expired.</p>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30 mb-12" id="fileInfo">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="text-center transform transition-all duration-500 hover:scale-110">
+                    <p class="text-3xl font-bold neon-cyan" id="downloadCount1">1,247</p>
+                    <p class="text-gray-300">Main ID Downloads</p>
+                </div>
+                <div class="text-center transform transition-all duration-500 hover:scale-110">
+                    <p class="text-3xl font-bold text-purple-400" id="downloadCount2">892</p>
+                    <p class="text-gray-300">Headshot Downloads</p>
+                </div>
+                <div class="text-center transform transition-all duration-500 hover:scale-110">
+                    <p class="text-3xl font-bold text-pink-400">ZIP</p>
+                    <p class="text-gray-300">File Type</p>
+                </div>
+                <div class="text-center transform transition-all duration-500 hover:scale-110">
+                    <p class="text-3xl font-bold text-green-400">✓</p>
+                    <p class="text-gray-300">Verified</p>
+                </div>
+            </div>
+        </div>
+
+            <div class="mb-16">
+                <h3 class="text-3xl font-bold text-center mb-8 gradient-text">
+                    Preview
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="screenshotsContainer">
+                    <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden border border-cyan-500/30 card-hover">
+                        <img src="screenshot1.png" alt="Screenshot 1" class="w-full h-48 object-cover cursor-pointer" onclick="openModal('screenshot1.png', 'Screenshot 1')">
+                        <div class="p-4">
+                            <p class="text-center text-gray-300">Screenshot 1</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden border border-cyan-500/30 card-hover">
+                        <img src="screenshot2.png" alt="Screenshot 2" class="w-full h-48 object-cover cursor-pointer" onclick="openModal('screenshot2.png', 'Screenshot 2')">
+                        <div class="p-4">
+                            <p class="text-center text-gray-300">Screenshot 2</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden border border-cyan-500/30 card-hover">
+                        <img src="screenshot3.png" alt="Screenshot 3" class="w-full h-48 object-cover cursor-pointer" onclick="openModal('screenshot3.png', 'Screenshot 3')">
+                        <div class="p-4">
+                            <p class="text-center text-gray-300">Screenshot 3</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden border border-cyan-500/30 card-hover">
+                        <img src="screenshot4.png" alt="Screenshot 4" class="w-full h-48 object-cover cursor-pointer" onclick="openModal('screenshot4.png', 'Screenshot 4')">
+                        <div class="p-4">
+                            <p class="text-center text-gray-300">Screenshot 4</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Section -->
+            <div class="bg-gray-800/30 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30 mb-12">
+                <h3 class="text-2xl font-semibold mb-4 neon-cyan">Support & Contact</h3>
+                <p class="text-gray-300 mb-6 text-center">
+                    If someone needs support or has any query, please DM me.
+                </p>
+                <div class="flex flex-wrap justify-center gap-4 mb-6">
+                    <a href="https://www.instagram.com/kushwaha__abhay/?utm_source=ig_web_button_share_sheet" target="_blank" class="px-6 py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 rounded-lg transition-all duration-200 text-white flex items-center gap-2">
+                        <i class="fab fa-instagram"></i>
+                        Instagram
+                    </a>
+                    <a href="http://t.me/abhaysingh143" target="_blank" class="px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 rounded-lg transition-all duration-200 text-white flex items-center gap-2">
+                        <i class="fab fa-telegram-plane"></i>
+                        Telegram
+                    </a>
+                </div>
+                <div class="flex justify-center">
+                    <img src="scanner.jpg" alt="UPI QR Code" class="w-64 h-auto rounded-lg shadow-lg border border-cyan-500 cursor-pointer" onclick="openModal('scanner.jpg', 'UPI QR Code')">
+                </div>
+            </div>
+
+            <div class="text-center bg-gray-800/30 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30">
+                <h3 class="text-2xl font-semibold mb-4 neon-cyan">Your Trust Matters</h3>
+                <p class="text-gray-300 max-w-3xl mx-auto">
+                    We prioritize your security and privacy. All files are regularly updated and verified. 
+                    Our transparent system allows you to see exactly what you're downloading, with regular security audits 
+                    and password rotation to ensure maximum protection. Download with confidence knowing your data is safe.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- First Download Modal -->
+    <div id="downloadModal1" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-800 rounded-xl p-8 border border-cyan-500/50 max-w-md w-full">
+            <h3 class="text-2xl font-bold mb-6 text-center gradient-text">Enter Password</h3>
+            <div id="passwordExpiredMessage1" class="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300 text-sm hidden">
+                Password is expired. Please enter the new password.
+            </div>
+            <input type="password" id="downloadPassword1" placeholder="Enter download password" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white mb-6">
+            <div class="flex gap-3">
+                <button onclick="hideDownloadModal1()" class="flex-1 px-4 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors duration-200">
+                    Cancel
+                </button>
+                <button onclick="handleDownload1()" class="flex-1 px-4 py-3 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover-to-purple-700 rounded-lg transition-all duration-200 font-medium">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Download Modal -->
+    <div id="downloadModal2" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-800 rounded-xl p-8 border border-cyan-500/50 max-w-md w-full">
+            <h3 class="text-2xl font-bold mb-6 text-center gradient-text">Enter Password</h3>
+            <div id="passwordExpiredMessage2" class="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300 text-sm hidden">
+                Password is expired. Please enter the new password.
+            </div>
+            <input type="password" id="downloadPassword2" placeholder="Enter download password" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white mb-6">
+            <div class="flex gap-3">
+                <button onclick="hideDownloadModal2()" class="flex-1 px-4 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors duration-200">
+                    Cancel
+                </button>
+                <button onclick="handleDownload2()" class="flex-1 px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover-to-pink-700 rounded-lg transition-all duration-200 font-medium">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="image-modal">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <img class="image-modal-content" id="modalImage">
+        <div id="modalCaption" class="modal-caption"></div>
+    </div>
+
+    <div id="notification" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50 hidden"></div>
+
+    <!-- Download Modals -->
+    <div id="mainModal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-6 text-center gradient-text">Enter Password</h3>
+            <div id="mainPasswordExpired" class="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300 text-sm hidden">
+                Password is expired. Please enter the new password.
+            </div>
+            <input type="password" id="mainPassword" placeholder="Enter download password" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white mb-6">
+            <div class="flex gap-3">
+                <button onclick="hideModal('main')" class="flex-1 px-4 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors duration-200">
+                    Cancel
+                </button>
+                <button onclick="handleDownload('main')" class="flex-1 px-4 py-3 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 rounded-lg transition-all duration-200 font-medium">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="headshotModal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-6 text-center gradient-text">Enter Password</h3>
+            <div id="headshotPasswordExpired" class="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300 text-sm hidden">
+                Password is expired. Please enter the new password.
+            </div>
+            <input type="password" id="headshotPassword" placeholder="Enter download password" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white mb-6">
+            <div class="flex gap-3">
+                <button onclick="hideModal('headshot')" class="flex-1 px-4 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors duration-200">
+                    Cancel
+                </button>
+                <button onclick="handleDownload('headshot')" class="flex-1 px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg transition-all duration-200 font-medium">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // 3D Scene Setup
+        let scene, camera, renderer, particles, particleSystem;
+        let mouseX = 0, mouseY = 0;
+        let windowHalfX = window.innerWidth / 2;
+        let windowHalfY = window.innerHeight / 2;
+
+        function init3D() {
+            // Create scene
+            scene = new THREE.Scene();
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 30;
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Create particles
+            particles = new THREE.BufferGeometry();
+            const particleCount = 5000;
+            const posArray = new Float32Array(particleCount * 3);
+            
+            for(let i = 0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 100;
+            }
+            
+            particles.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            // Create material
+            const material = new THREE.PointsMaterial({
+                size: 0.5,
+                color: 0x00ffff,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            
+            // Create point cloud
+            particleSystem = new THREE.Points(particles, material);
+            scene.add(particleSystem);
+            
+            // Add wireframe sphere
+            const geometry = new THREE.SphereGeometry(15, 32, 32);
+            const edges = new THREE.EdgesGeometry(geometry);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ 
+                color: 0x9d4edd,
+                transparent: true,
+                opacity: 0.3
+            }));
+            scene.add(line);
+            
+            // Add torus
+            const torusGeometry = new THREE.TorusGeometry(10, 2, 16, 100);
+            const torusMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00ffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.2
+            });
+            const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+            scene.add(torus);
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                // Rotate objects
+                particleSystem.rotation.x += 0.001;
+                particleSystem.rotation.y += 0.002;
+                
+                line.rotation.x += 0.005;
+                line.rotation.y += 0.005;
+                
+                torus.rotation.x += 0.003;
+                torus.rotation.z += 0.003;
+                
+                // Mouse interaction
+                camera.position.x += (mouseX - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY - camera.position.y) * 0.05;
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Mouse movement
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX - windowHalfX) / 10;
+                mouseY = (event.clientY - windowHalfY) / 10;
+            });
+            
+            // Resize handler
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                windowHalfX = window.innerWidth / 2;
+                windowHalfY = window.innerHeight / 2;
+            });
+        }
+
+        // Initialize 3D scene
+        init3D();
+
+        // Create floating particles
+        function createParticles() {
+            const particles = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.width = Math.random() * 5 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.backgroundColor = Math.random() > 0.5 ? '#00ffff' : '#9d4edd';
+                particle.style.opacity = Math.random() * 0.5 + 0.3;
+                particle.style.animationDuration = Math.random() * 10 + 10 + 's';
+                particles.appendChild(particle);
+            }
+        }
+        
+        // Initialize particles
+        createParticles();
+
+        // Modal functions
+        function showDownloadModal(type) {
+            document.getElementById(`${type}Modal`).classList.add('active');
+            document.getElementById(`${type}Password`).value = '';
+            document.getElementById(`${type}PasswordExpired`).classList.add('hidden');
+        }
+
+        function hideModal(type) {
+            document.getElementById(`${type}Modal`).classList.remove('active');
+        }
+
+        // Download handling with admin panel integration
+        async function handleDownload(type) {
+            const passwordInput = document.getElementById(`${type}Password`);
+            const password = passwordInput.value;
+            const expiredMessage = document.getElementById(`${type}PasswordExpired`);
+            
+            // Get file info from admin panel data
+            const fileData = getFileData(type);
+            
+            if (!fileData) {
+                showNotification('File not available. Please contact admin.', 'error');
+                passwordInput.value = '';
+                return;
+            }
+            
+            if (password === fileData.password) {
+                // Start download
+                const a = document.createElement('a');
+                a.href = fileData.fileURL;
+                a.download = fileData.fileName;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                hideModal(type);
+                showNotification(`${fileData.fileName} downloading...`, 'success');
+                
+                // Update download count
+                updateDownloadCount(type);
+                
+            } else if (fileData.oldPasswords && fileData.oldPasswords.includes(password)) {
+                expiredMessage.classList.remove('hidden');
+                showNotification('Password is expired. Please contact admin for new password.', 'error');
+            } else {
+                showNotification('Incorrect password. Please contact admin for correct password.', 'error');
+            }
+            
+            passwordInput.value = '';
+        }
+        
+        // Get file data from localStorage (set by admin panel)
+        function getFileData(type) {
+            const fileDataStr = localStorage.getItem(`fileData_${type}`);
+            if (!fileDataStr) {
+                return null;
+            }
+            try {
+                return JSON.parse(fileDataStr);
+            } catch (e) {
+                return null;
+            }
+        }
+        
+        // Update download count
+        function updateDownloadCount(type) {
+            const countKey = type === 'main' ? 'downloadCount1' : 'downloadCount2';
+            const elementId = type === 'main' ? 'downloadCount1' : 'downloadCount2';
+            
+            let count = localStorage.getItem(countKey) ? parseInt(localStorage.getItem(countKey)) : (type === 'main' ? 1247 : 892);
+            count++;
+            localStorage.setItem(countKey, count);
+            document.getElementById(elementId).textContent = count.toLocaleString();
+        }
+
+        // Notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Image modal functions
+        function openModal(imageSrc, caption) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            const modalCaption = document.getElementById('modalCaption');
+            
+            modal.style.display = 'flex';
+            modalImg.src = imageSrc;
+            modalCaption.textContent = caption;
+        }
+        
+        function closeModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
+        // Close modal when clicking outside the image
+        document.getElementById('imageModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update download counts from localStorage
+            const count1 = localStorage.getItem('downloadCount1') ? parseInt(localStorage.getItem('downloadCount1')) : 1247;
+            const count2 = localStorage.getItem('downloadCount2') ? parseInt(localStorage.getItem('downloadCount2')) : 892;
+            
+            document.getElementById('downloadCount1').textContent = count1.toLocaleString();
+            document.getElementById('downloadCount2').textContent = count2.toLocaleString();
+            
+            // Check if files are available and update UI accordingly
+            updateFileAvailability();
+        });
+        
+        // Check file availability and update UI
+        function updateFileAvailability() {
+            const mainFileData = getFileData('main');
+            const headshotFileData = getFileData('headshot');
+            
+            // Update button states based on file availability
+            const mainButton = document.querySelector('button[onclick="showDownloadModal(\'main\')"]');
+            const headshotButton = document.querySelector('button[onclick="showDownloadModal(\'headshot\')"]');
+            
+            if (!mainFileData) {
+                mainButton.disabled = true;
+                mainButton.innerHTML = '<i class="fas fa-ban"></i> File Not Available - Contact Admin';
+                mainButton.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+            
+            if (!headshotFileData) {
+                headshotButton.disabled = true;
+                headshotButton.innerHTML = '<i class="fas fa-ban"></i> File Not Available - Contact Admin';
+                headshotButton.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>

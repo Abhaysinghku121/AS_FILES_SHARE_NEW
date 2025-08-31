@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AS FILES SHARE - Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        .neon-cyan { color: #00ffff; text-shadow: 0 0 5px #00ffff, 0 0 10px #00ffff, 0 0 15px #00ffff; }
+        .gradient-text {
+            background: linear-gradient(90deg, #00ffff, #9d4edd, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .upload-zone { border: 2px dashed #00ffff; transition: all 0.3s ease; }
+        .upload-zone.dragover { border-color: #9d4edd; background-color: rgba(157, 78, 221, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white min-h-screen">
+
+  <!-- ===== LOCK SCREEN: shown until correct password entered ===== -->
+  <div id="lockScreen" class="fixed inset-0 flex items-center justify-center bg-black/90 z-50">
+    <div class="bg-gray-800 p-8 rounded-xl shadow-lg w-96 text-center">
+      <h2 class="text-2xl font-bold gradient-text mb-4">Admin Access</h2>
+      <p class="text-gray-300 mb-4">Enter the password to continue</p>
+
+      <input type="password" id="adminPassword" placeholder="Password"
+        class="w-full px-4 py-3 mb-4 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white">
+
+      <button id="unlockBtn"
+        class="w-full px-4 py-3 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 rounded-lg transition-all duration-200 font-medium">
+        <i class="fas fa-lock-open mr-2"></i> Unlock
+      </button>
+
+      <p id="passwordError" class="text-red-400 mt-3 hidden">Incorrect password</p>
+    </div>
+  </div>
+
+  <!-- ===== Admin content (hidden until unlocked) ===== -->
+  <div id="adminContent" class="hidden">
+    <div class="container mx-auto px-6 py-8">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold gradient-text mb-4">AS FILES SHARE - Admin Panel</h1>
+            <p class="text-gray-300">Upload and manage your files securely</p>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30 mb-8">
+            <h2 class="text-2xl font-semibold mb-6 neon-cyan">Upload New File</h2>
+            
+            <!-- File Upload Zone -->
+            <div id="uploadZone" class="upload-zone rounded-lg p-8 text-center mb-6 cursor-pointer">
+                <i class="fas fa-cloud-upload-alt fa-3x mb-4 text-cyan-400"></i>
+                <p class="text-lg mb-2">Drag & drop your file here or click to browse</p>
+                <p class="text-gray-400">Supported formats: ZIP, RAR, PDF, etc.</p>
+                <input type="file" id="fileInput" class="hidden" accept=".zip,.rar,.pdf,.doc,.docx,.txt">
+            </div>
+
+            <!-- File Information Form -->
+            <div id="fileForm" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">File Name</label>
+                        <input type="text" id="fileName" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">File Size</label>
+                        <input type="text" id="fileSize" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Password</label>
+                        <input type="text" id="filePassword" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" placeholder="Enter download password">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Price (₹)</label>
+                        <input type="number" id="filePrice" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" placeholder="0">
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Description</label>
+                    <textarea id="fileDescription" rows="3" class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" placeholder="Enter file description"></textarea>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="cancelUpload()" class="px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors duration-200">
+                        Cancel
+                    </button>
+                    <button onclick="uploadFile()" class="px-6 py-3 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 rounded-lg transition-all duration-200 font-medium">
+                        <i class="fas fa-upload mr-2"></i>
+                        Upload File
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Files List -->
+        <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30 mb-8">
+            <h2 class="text-2xl font-semibold mb-6 neon-cyan">Manage Files</h2>
+            <div id="filesList" class="space-y-4">
+                <!-- Files will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Download Counter Management -->
+        <div class="bg-gray-800/50 backdrop-blur-sm rounded-xl p-8 border border-cyan-500/30">
+            <h2 class="text-2xl font-semibold mb-6 neon-cyan">Download Statistics</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+                <!-- Main ID Download Counter -->
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <h3 class="font-medium text-cyan-400 mb-2">Main ID Downloads</h3>
+                    <div class="flex items-center gap-4 mb-4">
+                        <input type="number" id="mainCounter" class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" placeholder="Download count">
+                        <button onclick="updateCounter('main')" class="px-4 py-3 bg-cyan-600 hover:bg-cyan-700 rounded-lg transition-colors">
+                            <i class="fas fa-save"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-400">Current count: <span id="currentMain">0</span></p>
+                </div>
+                
+                <!-- Headshot Download Counter -->
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <h3 class="font-medium text-purple-400 mb-2">Headshot Downloads</h3>
+                    <div class="flex items-center gap-4 mb-4">
+                        <input type="number" id="headshotCounter" class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg focus:outline-none focus:border-cyan-500 text-white" placeholder="Download count">
+                        <button onclick="updateCounter('headshot')" class="px-4 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+                            <i class="fas fa-save"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-400">Current count: <span id="currentHeadshot">0</span></p>
+                </div>
+            </div>
+            
+            <div class="flex gap-4">
+                <button onclick="resetCounters()" class="px-6 py-3 bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
+                    <i class="fas fa-trash mr-2"></i>
+                    Reset All Counters
+                </button>
+                <button onclick="goToMainSite()" class="px-6 py-3 bg-gradient-to-r from-green-600 to-cyan-600 hover:from-green-700 hover:to-cyan-700 rounded-lg transition-all duration-200">
+                    <i class="fas fa-globe mr-2"></i>
+                    View Main Site
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin fa-3x text-cyan-400 mb-4"></i>
+            <p class="text-lg">Processing...</p>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50 hidden"></div>
+
+  </div> <!-- end adminContent -->
+
+  <!-- ===== SCRIPTS: dynamic loading happens after unlock ===== -->
+  <script>
+    // Set your admin password here:
+    const ADMIN_PASSWORD = "2243469442abhay"; // <-- CHANGE THIS
+
+    // Utility to load scripts dynamically (returns Promise)
+    function loadScript(src, asModule = false) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        if (asModule) s.type = 'module';
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = (e) => reject(new Error('Failed to load ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    // Unlock logic: validate password, then show content and load external scripts & init UI
+    async function unlockAdmin() {
+      const input = document.getElementById("adminPassword").value;
+      const errorEl = document.getElementById("passwordError");
+      errorEl.classList.add('hidden');
+
+      if (input === ADMIN_PASSWORD) {
+        // Hide lock screen and show admin UI immediately
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("adminContent").classList.remove("hidden");
+
+        // Now load external scripts (supabase lib + your config + your app file)
+        try {
+          // load supabase client first (non-module)
+          await loadScript('https://unpkg.com/@supabase/supabase-js@2');
+
+          // then load local config and app files (these are likely regular scripts in your project)
+          // If any of these are ES modules in your implementation, change to loadScript('supabase-config.js', true)
+          await loadScript('supabase-config.js');
+          await loadScript('app-supabase.js');
+
+          // After external scripts loaded, initialize the admin UI functions and event bindings
+          initializeAdminUI();
+        } catch (err) {
+          console.error('Script load error:', err);
+          alert('Failed to load admin scripts. Check console for details.');
+        }
+
+      } else {
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    // Allow Enter key to submit password
+    document.getElementById('adminPassword').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') unlockAdmin();
+    });
+    document.getElementById('unlockBtn').addEventListener('click', unlockAdmin);
+
+    /* ========== initializeAdminUI() ==========
+       This attaches all functions and event handlers you had in the original file,
+       but exposes them on `window` so your inline onclick handlers (in HTML) still work.
+       We do NOT run any of this until the correct password is entered.
+    */
+    function initializeAdminUI() {
+
+      // Keep a selectedFile variable on window so handlers & inline calls can access it
+      window.selectedFile = null;
+
+      // Setup upload area and file input handlers
+      window.setupUploadZone = function() {
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+          uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          uploadZone.classList.remove('dragover');
+          const files = e.dataTransfer.files;
+          if (files.length > 0) {
+            window.handleFileSelect(files[0]);
+          }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files.length > 0) {
+            window.handleFileSelect(e.target.files[0]);
+          }
+        });
+      };
+
+      // Handle file selection
+      window.handleFileSelect = function(file) {
+        window.selectedFile = file;
+
+        // Show file form
+        document.getElementById('fileForm').classList.remove('hidden');
+
+        // Fill file information
+        document.getElementById('fileName').value = file.name;
+        document.getElementById('fileSize').value = window.formatFileSize(file.size);
+      };
+
+      // Upload file to local storage (keeps your original behavior)
+      window.uploadFile = function() {
+        if (!window.selectedFile) {
+          window.showNotification('Please select a file first', 'error');
+          return;
+        }
+
+        const password = document.getElementById('filePassword').value;
+        const price = document.getElementById('filePrice').value;
+        const description = document.getElementById('fileDescription').value;
+
+        if (!password) {
+          window.showNotification('Please enter a password', 'error');
+          return;
+        }
+
+        try {
+          window.showLoading(true);
+          window.showNotification('Processing file...', 'info');
+
+          // Create file URL for download
+          const fileURL = URL.createObjectURL(window.selectedFile);
+
+          // Determine file type (main or headshot)
+          const fileType = window.determineFileType(window.selectedFile.name, description);
+
+          // Save to localStorage in format expected by index.html
+          const fileData = {
+            fileName: window.selectedFile.name,
+            password: password,
+            price: description, // Use description as price display
+            fileURL: fileURL,
+            uploadDate: new Date().toISOString(),
+            oldPasswords: [], // For future password history
+            originalSize: window.selectedFile.size,
+            actualPrice: parseFloat(price) || 0
+          };
+
+          localStorage.setItem(`fileData_${fileType}`, JSON.stringify(fileData));
+
+          window.showNotification(`File set for ${fileType} download successfully!`, 'success');
+
+          // Reset form
+          window.cancelUpload();
+          window.loadFiles();
+
+        } catch (error) {
+          console.error('Upload error:', error);
+          window.showNotification('Upload failed: ' + (error.message || error), 'error');
+        } finally {
+          window.showLoading(false);
+        }
+      };
+
+      // Determine file type based on name and description
+      window.determineFileType = function(fileName, description) {
+        const lowerName = fileName.toLowerCase();
+        const lowerDesc = (description || '').toLowerCase();
+
+        if (lowerName.includes('headshot') || lowerDesc.includes('headshot') ||
+            lowerName.includes('head') || lowerDesc.includes('100%')) {
+            return 'headshot';
+        } else {
+            return 'main';
+        }
+      };
+
+      // Cancel upload
+      window.cancelUpload = function() {
+        window.selectedFile = null;
+        document.getElementById('fileForm').classList.add('hidden');
+        document.getElementById('fileInput').value = '';
+        document.getElementById('filePassword').value = '';
+        document.getElementById('filePrice').value = '';
+        document.getElementById('fileDescription').value = '';
+      };
+
+      // Load files from localStorage and render list
+      window.loadFiles = function() {
+        try {
+          const filesList = document.getElementById('filesList');
+          const mainFileData = window.getFileData('main');
+          const headshotFileData = window.getFileData('headshot');
+
+          let filesHTML = '';
+
+          if (mainFileData) {
+            const downloadCount1 = localStorage.getItem('downloadCount1') || '1247';
+            filesHTML += `
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <h3 class="font-medium text-cyan-400">Main ID Safe File</h3>
+                            <p class="text-sm text-gray-400">${window.formatFileSize(mainFileData.originalSize)} • ${parseInt(downloadCount1).toLocaleString()} downloads</p>
+                            <p class="text-sm text-gray-300">File: ${mainFileData.fileName}</p>
+                            <p class="text-sm text-purple-400">Password: ${'*'.repeat(mainFileData.password.length)}</p>
+                            <p class="text-sm text-green-400">Uploaded: ${new Date(mainFileData.uploadDate).toLocaleDateString()}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="changePassword('main')" class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 rounded text-sm">
+                                <i class="fas fa-key"></i> Change Password
+                            </button>
+                            <button onclick="deleteLocalFile('main')" class="px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-sm">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+          }
+
+          if (headshotFileData) {
+            const downloadCount2 = localStorage.getItem('downloadCount2') || '892';
+            filesHTML += `
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <h3 class="font-medium text-purple-400">100% Headshot Rate File</h3>
+                            <p class="text-sm text-gray-400">${window.formatFileSize(headshotFileData.originalSize)} • ${parseInt(downloadCount2).toLocaleString()} downloads</p>
+                            <p class="text-sm text-gray-300">File: ${headshotFileData.fileName}</p>
+                            <p class="text-sm text-purple-400">Password: ${'*'.repeat(headshotFileData.password.length)}</p>
+                            <p class="text-sm text-green-400">Uploaded: ${new Date(headshotFileData.uploadDate).toLocaleDateString()}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="changePassword('headshot')" class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 rounded text-sm">
+                                <i class="fas fa-key"></i> Change Password
+                            </button>
+                            <button onclick="deleteLocalFile('headshot')" class="px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-sm">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+          }
+
+          if (!mainFileData && !headshotFileData) {
+            filesHTML = '<p class="text-gray-400 text-center">No files uploaded yet</p>';
+          }
+
+          filesList.innerHTML = filesHTML;
+
+        } catch (error) {
+          console.error('Load files error:', error);
+          window.showNotification('Failed to load files', 'error');
+        }
+      };
+
+      // Get file data from localStorage
+      window.getFileData = function(type) {
+        const fileDataStr = localStorage.getItem(`fileData_${type}`);
+        if (!fileDataStr) return null;
+        try {
+          return JSON.parse(fileDataStr);
+        } catch (e) {
+          return null;
+        }
+      };
+
+      // Change password for existing file
+      window.changePassword = function(type) {
+        const newPassword = prompt(`Enter new password for ${type} file:`);
+        if (!newPassword) return;
+
+        const fileData = window.getFileData(type);
+        if (!fileData) {
+          window.showNotification('File not found!', 'error');
+          return;
+        }
+
+        // Add current password to old passwords
+        if (!fileData.oldPasswords) fileData.oldPasswords = [];
+        fileData.oldPasswords.push(fileData.password);
+
+        // Set new password
+        fileData.password = newPassword;
+        fileData.passwordUpdated = new Date().toISOString();
+
+        // Save updated data
+        localStorage.setItem(`fileData_${type}`, JSON.stringify(fileData));
+
+        window.showNotification(`Password updated for ${type} file!`, 'success');
+        window.loadFiles();
+      };
+
+      // Delete local file
+      window.deleteLocalFile = function(type) {
+        if (!confirm(`Are you sure you want to delete the ${type} file?`)) return;
+
+        localStorage.removeItem(`fileData_${type}`);
+        window.showNotification(`${type} file deleted!`, 'success');
+        window.loadFiles();
+      };
+
+      // Get download link for a file (uses external dbManager/fileManager if present)
+      window.getDownloadLink = async function(fileId) {
+        try {
+          const fileData = await dbManager.getFileMetadata(fileId);
+          const downloadUrl = await fileManager.getDownloadUrl(fileData.file_path, 3600);
+
+          // Copy to clipboard
+          await navigator.clipboard.writeText(downloadUrl);
+          window.showNotification('Download link copied to clipboard!', 'success');
+
+        } catch (error) {
+          console.error('Get download link error:', error);
+          window.showNotification('Failed to get download link', 'error');
+        }
+      };
+
+      // Delete file (uses external fileManager & supabase)
+      window.deleteFile = async function(fileId, filePath) {
+        if (!confirm('Are you sure you want to delete this file?')) return;
+
+        try {
+          window.showLoading(true);
+
+          // Delete from storage
+          await fileManager.deleteFile(filePath);
+
+          // Delete from database
+          await supabase.from('files').delete().eq('id', fileId);
+
+          window.showNotification('File deleted successfully', 'success');
+          window.loadFiles();
+
+        } catch (error) {
+          console.error('Delete error:', error);
+          window.showNotification('Failed to delete file', 'error');
+        } finally {
+          window.showLoading(false);
+        }
+      };
+
+      // Utility functions
+      window.formatFileSize = function(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      };
+
+      window.showLoading = function(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (show) overlay.classList.remove('hidden'); else overlay.classList.add('hidden');
+      };
+
+      // Notification function (exposed globally)
+      window.showNotification = function(message, type) {
+        const notification = document.getElementById('notification');
+        notification.textContent = message;
+        notification.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50 ${type === 'success' ? 'bg-green-600' : (type === 'info' ? 'bg-blue-600' : 'bg-red-600')}`;
+        notification.classList.remove('hidden');
+        setTimeout(() => {
+          notification.classList.add('hidden');
+        }, 3000);
+      };
+
+      // Counter helper functions (a few helpers that were referenced by HTML)
+      window.updateCounter = function(which) {
+        const el = which === 'main' ? document.getElementById('mainCounter') : document.getElementById('headshotCounter');
+        const val = parseInt(el.value) || 0;
+        if (which === 'main') {
+          localStorage.setItem('downloadCount1', String(val));
+          document.getElementById('currentMain').textContent = val.toLocaleString();
+        } else {
+          localStorage.setItem('downloadCount2', String(val));
+          document.getElementById('currentHeadshot').textContent = val.toLocaleString();
+        }
+        window.showNotification('Counter updated', 'success');
+      };
+
+      window.resetCounters = function() {
+        if (!confirm('Reset all counters?')) return;
+        localStorage.removeItem('downloadCount1');
+        localStorage.removeItem('downloadCount2');
+        document.getElementById('currentMain').textContent = '0';
+        document.getElementById('currentHeadshot').textContent = '0';
+        window.showNotification('Counters reset', 'success');
+      };
+
+      window.goToMainSite = function() {
+        window.open('/', '_blank');
+      };
+
+      // --- finished defining functions: now run initial hooks ---
+      window.setupUploadZone();
+      window.loadFiles();
+    } // end initializeAdminUI
+
+  </script>
+</body>
+</html>
